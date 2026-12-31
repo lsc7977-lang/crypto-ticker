@@ -27,9 +27,9 @@
       align-items: center;
       white-space: nowrap;
       will-change: transform;
-      animation: ticker-scroll var(--duration, 180s) linear infinite;
+      animation: ticker-scroll var(--duration, 120s) linear infinite;
     }
-    .ticker-wrap:hover .ticker-track {
+    .ticker-track.paused {
       animation-play-state: paused;
     }
     .ticker-item {
@@ -61,9 +61,90 @@
       0% { transform: translateX(0); }
       100% { transform: translateX(-50%); }
     }
+
+    /* 수동 컨트롤 패널 */
+    .controls {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      backdrop-filter: blur(8px);
+      font-size: 13px;
+    }
+    .controls.hidden-panel {
+      display: none;
+    }
+    .controls button {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .controls button:hover {
+      background: #334155;
+    }
+    .controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #cbd5e1;
+      user-select: none;
+    }
+    .controls input[type="range"] {
+      width: 110px;
+      cursor: pointer;
+    }
+    .speed-val {
+      min-width: 58px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      color: #7cc4ff;
+    }
+    .show-controls-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 19;
+      background: rgba(15, 23, 42, 0.75);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+    }
+    .show-controls-btn.visible {
+      display: block;
+    }
   </style>
 </head>
 <body>
+  <button id="showControlsBtn" class="show-controls-btn" type="button">컨트롤 (H)</button>
+
+  <div id="controls" class="controls">
+    <button id="togglePlayBtn" type="button">일시정지</button>
+    <label>
+      속도
+      <input id="speedSlider" type="range" min="20" max="260" step="5" value="95" />
+      <span id="speedValue" class="speed-val">95 px/s</span>
+    </label>
+    <button id="langBtn" type="button">KO 번역</button>
+    <button id="reloadBtn" type="button">새로고침</button>
+    <button id="hideBtn" type="button">숨김</button>
+  </div>
+
   <div class="ticker-wrap">
     <div id="track" class="ticker-track">
       <span class="ticker-item">CoinDesk 뉴스 불러오는 중...</span>
@@ -71,8 +152,36 @@
   </div>
 
   <script>
-    // 숫자를 낮출수록 더 느려집니다 (권장: 25 ~ 45)
-    const PX_PER_SEC = 32;
+    const STORAGE_KEYS = {
+      speed: "ticker_speed_px",
+      paused: "ticker_paused",
+      lang: "ticker_lang",
+      hidden: "ticker_controls_hidden",
+      trCache: "ticker_ko_cache_v1"
+    };
+
+    let newsRaw = [];
+    let isPaused = localStorage.getItem(STORAGE_KEYS.paused) === "true";
+    let speedPxPerSec = Number(localStorage.getItem(STORAGE_KEYS.speed)) || 95;
+    let langMode = localStorage.getItem(STORAGE_KEYS.lang) || "ko"; // "ko" | "en"
+    let controlsHidden = localStorage.getItem(STORAGE_KEYS.hidden) === "true";
+    let translationCache = loadCache();
+
+    function loadCache() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.trCache) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function saveCache() {
+      try {
+        const entries = Object.entries(translationCache).slice(-120);
+        translationCache = Object.fromEntries(entries);
+        localStorage.setItem(STORAGE_KEYS.trCache, JSON.stringify(translationCache));
+      } catch {}
+    }
 
     function escapeHtml(value = "") {
       return String(value)
@@ -82,17 +191,77 @@
         .replaceAll('"', "&quot;");
     }
 
-    function renderNews(newsList) {
+    async function translateToKo(text) {
+      if (!text) return "";
+      if (translationCache[text]) return translationCache[text];
+
+      try {
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|ko`;
+        const res = await fetch(url);
+        if (!res.ok) return text;
+        const data = await res.json();
+        const translated = data?.responseData?.translatedText;
+        if (translated && !translated.includes("MYMEMORY WARNING")) {
+          translationCache[text] = translated;
+          saveCache();
+          return translated;
+        }
+      } catch {}
+      return text;
+    }
+
+    async function getDisplayNews(items) {
+      if (langMode !== "ko") return items;
+      const results = await Promise.all(
+        items.map(async (item) => ({
+          ...item,
+          displayTitle: await translateToKo(item.title || "")
+        }))
+      );
+      return results;
+    }
+
+    function applyDuration() {
       const track = document.getElementById("track");
-      if (!Array.isArray(newsList) || newsList.length === 0) {
+      const halfWidth = track.scrollWidth / 2;
+      if (halfWidth > 0) {
+        const duration = Math.max(15, Math.round(halfWidth / speedPxPerSec));
+        track.style.setProperty("--duration", `${duration}s`);
+      }
+    }
+
+    function syncControlsUI() {
+      const slider = document.getElementById("speedSlider");
+      const speedVal = document.getElementById("speedValue");
+      const playBtn = document.getElementById("togglePlayBtn");
+      const langBtn = document.getElementById("langBtn");
+      const track = document.getElementById("track");
+      const controls = document.getElementById("controls");
+      const showBtn = document.getElementById("showControlsBtn");
+
+      slider.value = String(speedPxPerSec);
+      speedVal.textContent = `${speedPxPerSec} px/s`;
+      playBtn.textContent = isPaused ? "재생" : "일시정지";
+      langBtn.textContent = langMode === "ko" ? "KO 번역 ON" : "EN 원문";
+      track.classList.toggle("paused", isPaused);
+      controls.classList.toggle("hidden-panel", controlsHidden);
+      showBtn.classList.toggle("visible", controlsHidden);
+    }
+
+    async function renderNews(items) {
+      const track = document.getElementById("track");
+      if (!Array.isArray(items) || items.length === 0) {
         track.innerHTML = '<span class="ticker-item">표시할 뉴스가 없습니다.</span>';
         return;
       }
 
-      const itemsHtml = newsList
+      const displayItems = await getDisplayNews(items);
+      const itemsHtml = displayItems
         .map((item) => {
           const source = escapeHtml(item.source || "CoinDesk");
-          const title = escapeHtml(item.title || "");
+          const title = escapeHtml(
+            langMode === "ko" ? (item.displayTitle || item.title || "") : (item.title || "")
+          );
           const link = item.link ? escapeHtml(item.link) : "";
           const content = `<span class="ticker-badge">${source}</span><span>${title}</span><span class="ticker-sep">•</span>`;
           return link
@@ -102,14 +271,7 @@
         .join("");
 
       track.innerHTML = itemsHtml + itemsHtml;
-
-      requestAnimationFrame(() => {
-        const halfWidth = track.scrollWidth / 2;
-        if (halfWidth > 0) {
-          const duration = Math.max(60, Math.round(halfWidth / PX_PER_SEC));
-          track.style.setProperty("--duration", `${duration}s`);
-        }
-      });
+      requestAnimationFrame(applyDuration);
     }
 
     async function loadTicker() {
@@ -118,13 +280,59 @@
         const res = await fetch(`./ticker.json?v=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        renderNews(data.news);
+        newsRaw = Array.isArray(data.news) ? data.news : [];
+        await renderNews(newsRaw);
       } catch (err) {
         console.error("Failed to load ticker.json:", err);
         track.innerHTML = '<span class="ticker-item">ticker.json을 불러오지 못했습니다.</span>';
       }
     }
 
+    document.getElementById("speedSlider").addEventListener("input", (e) => {
+      speedPxPerSec = Number(e.target.value) || 95;
+      localStorage.setItem(STORAGE_KEYS.speed, String(speedPxPerSec));
+      syncControlsUI();
+      applyDuration();
+    });
+
+    document.getElementById("togglePlayBtn").addEventListener("click", () => {
+      isPaused = !isPaused;
+      localStorage.setItem(STORAGE_KEYS.paused, String(isPaused));
+      syncControlsUI();
+    });
+
+    document.getElementById("langBtn").addEventListener("click", async () => {
+      langMode = langMode === "ko" ? "en" : "ko";
+      localStorage.setItem(STORAGE_KEYS.lang, langMode);
+      syncControlsUI();
+      await renderNews(newsRaw);
+    });
+
+    document.getElementById("reloadBtn").addEventListener("click", () => {
+      loadTicker();
+    });
+
+    document.getElementById("hideBtn").addEventListener("click", () => {
+      controlsHidden = true;
+      localStorage.setItem(STORAGE_KEYS.hidden, "true");
+      syncControlsUI();
+    });
+
+    document.getElementById("showControlsBtn").addEventListener("click", () => {
+      controlsHidden = false;
+      localStorage.setItem(STORAGE_KEYS.hidden, "false");
+      syncControlsUI();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "h") {
+        controlsHidden = !controlsHidden;
+        localStorage.setItem(STORAGE_KEYS.hidden, String(controlsHidden));
+        syncControlsUI();
+      }
+    });
+
+    syncControlsUI();
     loadTicker();
     setInterval(loadTicker, 10 * 60 * 1000);
   </script>
