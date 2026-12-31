@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2026-12-31T15:58:11.104Z",
+  "updatedAt": "2026-12-31T21:46:24.639Z",
   "prices": [],
   "btc": {
-    "priceUsd": 49765,
-    "priceKrw": 66183423,
+    "priceUsd": 49393,
+    "priceKrw": 65738807,
     "longPct": null,
     "shortPct": null,
     "ratio": null,
@@ -18,6 +18,18 @@
     "note": "참고용 스냅샷(실시간 API 미연동)"
   },
   "news": [
+    {
+      "title": "'NYE day massacre': Bond market melts down, hitting bitcoin, as Trump approves copper tariffs, mulls Iran strikes",
+      "link": "https://www.coindesk.com/markets/2026/12/31/nye-day-massacre-bond-market-melts-down-hitting-bitcoin-as-trump-approves-copper-tariffs-mulls-iran-strikes",
+      "pubDate": "Thu, 31 Dec 2026 16:02:46 +0000",
+      "source": "CoinDesk"
+    },
+    {
+      "title": "Crypto for Advisors: Crypto is about to get boring, and that's a good thing",
+      "link": "https://www.coindesk.com/coindesk-indices/2026/12/31/crypto-for-advisors-crypto-is-about-to-get-boring-and-that-s-a-good-thing",
+      "pubDate": "Thu, 31 Dec 2026 16:02:11 +0000",
+      "source": "CoinDesk"
+    },
     {
       "title": "Crypto's center of gravity moves to New York",
       "link": "https://www.coindesk.com/tokenization/2026/12/30/crypto-s-center-of-gravity-moves-to-new-york",
@@ -94,18 +106,6 @@
       "title": "GitHub user asks XRP Ledger Foundation to clarify rules for trusted validators",
       "link": "https://www.coindesk.com/markets/2026/12/30/a-top-xrp-ledger-official-faces-an-ethics-push-over-his-links-to-bot-plagued-trading-apps",
       "pubDate": "Wed, 30 Dec 2026 09:18:02 +0000",
-      "source": "CoinDesk"
-    },
-    {
-      "title": "India names CoinSwitch in $5 billion crypto foreign exchange investigation",
-      "link": "https://www.coindesk.com/policy/2026/12/30/india-names-coinswitch-in-usd5-billion-crypto-foreign-exchange-investigation",
-      "pubDate": "Wed, 30 Dec 2026 06:01:00 +0000",
-      "source": "CoinDesk"
-    },
-    {
-      "title": "Here's how bitcoin and XRP bear markets keep getting deeper",
-      "link": "https://www.coindesk.com/markets/2026/12/30/here-s-how-bitcoin-and-xrp-bear-markets-have-become-progressively-worse",
-      "pubDate": "Wed, 30 Dec 2026 05:47:16 +0000",
       "source": "CoinDesk"
     }
   ]
