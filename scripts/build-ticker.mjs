@@ -1,29 +1,41 @@
 import fs from "node:fs/promises";
 
-const nowKst = new Date(Date.now() + 9 * 3600 * 1000);
-const ymd = nowKst.toISOString().slice(0, 10);
+const RSS_URL = "https://www.coindesk.com/arc/outboundfeeds/rss/";
 
-const coinsRes = await fetch(
-  "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=bitcoin,ethereum,binancecoin,ripple,solana&order=market_cap_desc"
-);
-const coins = coinsRes.ok ? await coinsRes.json() : [];
+function stripCdata(text = "") {
+  return text.replace(/<!\[CDATA\[|\]\]>/g, "").trim();
+}
 
-const coinLines = coins.map((c) => {
-  const chg = Number(c.price_change_percentage_24h ?? 0).toFixed(2);
-  const sign = chg >= 0 ? "+" : "";
-  const stars = c.symbol === "btc" || c.symbol === "eth" ? "★★★" : "★★";
-  return `${ymd} 09:00 ${c.symbol.toUpperCase()} ${c.name} $${Number(c.current_price).toLocaleString()} (${sign}${chg}%) ${stars}`;
+function parseItems(xml) {
+  const matches = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)];
+  return matches.slice(0, 15).map((m) => {
+    const block = m[1];
+    const title = stripCdata(block.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? "");
+    const link = stripCdata(block.match(/<link>([\s\S]*?)<\/link>/i)?.[1] ?? "");
+    const pubDate = stripCdata(block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] ?? "");
+    return { title, link, pubDate, source: "CoinDesk" };
+  }).filter((item) => item.title);
+}
+
+async function main() {
+  const res = await fetch(RSS_URL, {
+    headers: { "User-Agent": "crypto-ticker-bot/1.0" },
+  });
+  if (!res.ok) throw new Error(`RSS fetch failed: ${res.status}`);
+
+  const xml = await res.text();
+  const news = parseItems(xml);
+
+  const payload = {
+    updatedAt: new Date().toISOString(),
+    prices: [], // 시세 제거(호환성 유지용 빈 배열)
+    news,
+  };
+
+  await fs.writeFile("ticker.json", JSON.stringify(payload, null, 2) + "\n", "utf8");
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
 });
-
-const rssRes = await fetch("https://www.coindesk.com/arc/outboundfeeds/rss/");
-const xml = rssRes.ok ? await rssRes.text() : "";
-const titles = [...xml.matchAll(/<item>[\s\S]*?<title><!\[CDATA\[(.*?)\]\]><\/title>/g)]
-  .slice(0, 3)
-  .map((m) => `${ymd} 09:00 NEWS ${m[1].trim()} ★★`);
-
-const payload = {
-  updatedAtKst: `${ymd} 09:00`,
-  lines: [...coinLines, ...titles],
-};
-
-await fs.writeFile("ticker.json", JSON.stringify(payload, null, 2) + "\n", "utf8");
