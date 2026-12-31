@@ -1,7 +1,13 @@
 {
-  "updatedAt": "2026-12-31T07:24:26.370Z",
+  "updatedAt": "2026-12-31T07:31:08.669Z",
   "prices": [],
   "news": [
+    {
+      "title": "U.S. agencies, led by NSA, call for urgent post-quantum upgrade as older encryption faces faster phase-out",
+      "link": "https://www.coindesk.com/markets/2026/12/31/u-s-agencies-led-by-nsa-call-for-urgent-post-quantum-upgrade-as-older-encryption-faces-faster-phase-out",
+      "pubDate": "Thu, 31 Dec 2026 07:29:15 +0000",
+      "source": "CoinDesk"
+    },
     {
       "title": "Bitcoin jumps above $51,000, and ZEC and DASH steal the show",
       "link": "https://www.coindesk.com/markets/2026/12/31/bitcoin-jumps-above-usd51-000-and-zec-and-dash-steal-the-show",
@@ -84,12 +90,6 @@
       "title": "21Shares shuts dogecoin, ether and SOL ETFs as it cuts most of its U.S. lineup",
       "link": "https://www.coindesk.com/markets/2026/12/30/21shares-shuts-dogecoin-ether-and-sol-etfs-as-it-cuts-most-of-its-u-s-lineup",
       "pubDate": "Wed, 30 Dec 2026 05:04:37 +0000",
-      "source": "CoinDesk"
-    },
-    {
-      "title": "Bitcoin and gold slide as Cuba fears lift yields, ZEC jumps 7%",
-      "link": "https://www.coindesk.com/markets/2026/12/30/bitcoin-slips-under-usd48-000-with-gold-as-cuba-fears-lift-yields-zec-jumps-7",
-      "pubDate": "Wed, 30 Dec 2026 04:50:01 +0000",
       "source": "CoinDesk"
     }
   ]
