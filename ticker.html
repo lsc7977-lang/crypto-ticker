@@ -15,12 +15,32 @@
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       overflow: hidden;
     }
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 18px;
+      padding: 10px 16px;
+      background: rgba(15, 23, 42, 0.92);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      font-size: 14px;
+    }
+    .metric { display: inline-flex; align-items: center; gap: 6px; }
+    .metric strong { color: #7cc4ff; }
+    .liq-tag { color: #fbbf24; font-size: 13px; }
     .ticker-wrap {
       width: 100vw;
       height: 100vh;
       display: flex;
       align-items: center;
       overflow: hidden;
+      padding-top: 44px;
+      box-sizing: border-box;
     }
     .ticker-track {
       display: inline-flex;
@@ -29,9 +49,7 @@
       will-change: transform;
       animation: ticker-scroll var(--duration, 120s) linear infinite;
     }
-    .ticker-track.paused {
-      animation-play-state: paused;
-    }
+    .ticker-track.paused { animation-play-state: paused; }
     .ticker-item {
       display: inline-flex;
       align-items: center;
@@ -42,30 +60,21 @@
       color: #f3f6fa;
       text-decoration: none;
     }
-    .ticker-item:hover {
-      color: #7cc4ff;
-    }
     .ticker-badge {
       font-size: 0.62em;
       padding: 4px 10px;
       border-radius: 999px;
       background: #1d2b45;
       color: #7cc4ff;
-      letter-spacing: 0.02em;
     }
-    .ticker-sep {
-      color: #4b5d7a;
-      margin-left: 16px;
-    }
+    .ticker-sep { color: #4b5d7a; margin-left: 16px; }
     @keyframes ticker-scroll {
       0% { transform: translateX(0); }
       100% { transform: translateX(-50%); }
     }
-
-    /* 수동 컨트롤 패널 */
     .controls {
       position: fixed;
-      top: 12px;
+      top: 54px;
       right: 12px;
       z-index: 20;
       display: flex;
@@ -73,73 +82,36 @@
       gap: 8px;
       padding: 8px 12px;
       border-radius: 12px;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(15, 23, 42, 0.9);
       border: 1px solid rgba(148, 163, 184, 0.25);
-      backdrop-filter: blur(8px);
-      font-size: 13px;
+      font-size: 12px;
     }
-    .controls.hidden-panel {
-      display: none;
-    }
-    .controls button {
+    .controls.hidden-panel { display: none; }
+    .controls button, .show-controls-btn {
       background: #1e293b;
       color: #f8fafc;
       border: 1px solid rgba(148, 163, 184, 0.3);
       border-radius: 8px;
       padding: 5px 10px;
       font-size: 12px;
-      font-weight: 600;
       cursor: pointer;
     }
-    .controls button:hover {
-      background: #334155;
-    }
-    .controls label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      color: #cbd5e1;
-      user-select: none;
-    }
-    .controls input[type="range"] {
-      width: 110px;
-      cursor: pointer;
-    }
-    .speed-val {
-      min-width: 58px;
-      text-align: right;
-      font-variant-numeric: tabular-nums;
-      color: #7cc4ff;
-    }
-    .show-controls-btn {
-      position: fixed;
-      top: 12px;
-      right: 12px;
-      z-index: 19;
-      background: rgba(15, 23, 42, 0.75);
-      color: #cbd5e1;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-      cursor: pointer;
-      display: none;
-    }
-    .show-controls-btn.visible {
-      display: block;
-    }
+    .show-controls-btn { position: fixed; top: 54px; right: 12px; z-index: 19; display: none; }
+    .show-controls-btn.visible { display: block; }
   </style>
 </head>
 <body>
-  <button id="showControlsBtn" class="show-controls-btn" type="button">컨트롤 (H)</button>
+  <div id="topBar" class="top-bar">
+    <span class="metric">BTC <strong id="btcUsd">-</strong> <span id="btcKrw"></span></span>
+    <span class="metric">롱/숏 <strong id="lsRatio">-</strong> <span id="lsSkew"></span></span>
+    <span class="liq-tag" id="liqSummary">청산맵: 로딩 중</span>
+  </div>
 
+  <button id="showControlsBtn" class="show-controls-btn" type="button">컨트롤 (H)</button>
   <div id="controls" class="controls">
     <button id="togglePlayBtn" type="button">일시정지</button>
-    <label>
-      속도
-      <input id="speedSlider" type="range" min="20" max="260" step="5" value="95" />
-      <span id="speedValue" class="speed-val">95 px/s</span>
-    </label>
+    <label>속도 <input id="speedSlider" type="range" min="20" max="260" step="5" value="95" /></label>
+    <span id="speedValue">95 px/s</span>
     <button id="langBtn" type="button">KO 번역</button>
     <button id="reloadBtn" type="button">새로고침</button>
     <button id="hideBtn" type="button">숨김</button>
@@ -157,95 +129,79 @@
       paused: "ticker_paused",
       lang: "ticker_lang",
       hidden: "ticker_controls_hidden",
-      trCache: "ticker_ko_cache_v1"
+      trCache: "ticker_ko_cache_v1",
     };
 
     let newsRaw = [];
     let isPaused = localStorage.getItem(STORAGE_KEYS.paused) === "true";
     let speedPxPerSec = Number(localStorage.getItem(STORAGE_KEYS.speed)) || 95;
-    let langMode = localStorage.getItem(STORAGE_KEYS.lang) || "ko"; // "ko" | "en"
+    let langMode = localStorage.getItem(STORAGE_KEYS.lang) || "ko";
     let controlsHidden = localStorage.getItem(STORAGE_KEYS.hidden) === "true";
-    let translationCache = loadCache();
+    let translationCache = (() => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.trCache) || "{}"); }
+      catch { return {}; }
+    })();
 
-    function loadCache() {
-      try {
-        return JSON.parse(localStorage.getItem(STORAGE_KEYS.trCache) || "{}");
-      } catch {
-        return {};
+    const escapeHtml = (v = "") =>
+      String(v).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+
+    function renderTopBar(data) {
+      const btc = data?.btc || {};
+      const liq = data?.liquidation || {};
+      document.getElementById("btcUsd").textContent =
+        typeof btc.priceUsd === "number" ? `$${btc.priceUsd.toLocaleString("en-US")}` : "N/A";
+      document.getElementById("btcKrw").textContent =
+        typeof btc.priceKrw === "number" ? `(₩${Math.round(btc.priceKrw).toLocaleString("ko-KR")})` : "";
+
+      if (typeof btc.longPct === "number" && typeof btc.shortPct === "number") {
+        document.getElementById("lsRatio").textContent = `롱 ${btc.longPct}% / 숏 ${btc.shortPct}%`;
+        const sideLabel = btc.skewSide === "LONG" ? "롱 쏠림" : btc.skewSide === "SHORT" ? "숏 쏠림" : "균형";
+        document.getElementById("lsSkew").textContent =
+          typeof btc.spreadPp === "number" ? `(${sideLabel} +${btc.spreadPp}%p)` : "";
+      } else {
+        document.getElementById("lsRatio").textContent = "N/A";
+        document.getElementById("lsSkew").textContent = "";
       }
-    }
 
-    function saveCache() {
-      try {
-        const entries = Object.entries(translationCache).slice(-120);
-        translationCache = Object.fromEntries(entries);
-        localStorage.setItem(STORAGE_KEYS.trCache, JSON.stringify(translationCache));
-      } catch {}
-    }
-
-    function escapeHtml(value = "") {
-      return String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
+      document.getElementById("liqSummary").textContent =
+        liq.shortWall || liq.longWall
+          ? `청산구간 · 상단 숏 ${liq.shortWall || "-"} / 하단 롱 ${liq.longWall || "-"}`
+          : "청산맵: 미제공";
     }
 
     async function translateToKo(text) {
       if (!text) return "";
       if (translationCache[text]) return translationCache[text];
-
       try {
-        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|ko`;
-        const res = await fetch(url);
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|ko`);
         if (!res.ok) return text;
-        const data = await res.json();
-        const translated = data?.responseData?.translatedText;
-        if (translated && !translated.includes("MYMEMORY WARNING")) {
-          translationCache[text] = translated;
-          saveCache();
-          return translated;
+        const json = await res.json();
+        const tr = json?.responseData?.translatedText;
+        if (tr && !tr.includes("MYMEMORY WARNING")) {
+          translationCache[text] = tr;
+          localStorage.setItem(STORAGE_KEYS.trCache, JSON.stringify(Object.fromEntries(Object.entries(translationCache).slice(-120))));
+          return tr;
         }
       } catch {}
       return text;
-    }
-
-    async function getDisplayNews(items) {
-      if (langMode !== "ko") return items;
-      const results = await Promise.all(
-        items.map(async (item) => ({
-          ...item,
-          displayTitle: await translateToKo(item.title || "")
-        }))
-      );
-      return results;
     }
 
     function applyDuration() {
       const track = document.getElementById("track");
       const halfWidth = track.scrollWidth / 2;
       if (halfWidth > 0) {
-        const duration = Math.max(15, Math.round(halfWidth / speedPxPerSec));
-        track.style.setProperty("--duration", `${duration}s`);
+        track.style.setProperty("--duration", `${Math.max(15, Math.round(halfWidth / speedPxPerSec))}s`);
       }
     }
 
-    function syncControlsUI() {
-      const slider = document.getElementById("speedSlider");
-      const speedVal = document.getElementById("speedValue");
-      const playBtn = document.getElementById("togglePlayBtn");
-      const langBtn = document.getElementById("langBtn");
-      const track = document.getElementById("track");
-      const controls = document.getElementById("controls");
-      const showBtn = document.getElementById("showControlsBtn");
-
-      slider.value = String(speedPxPerSec);
-      speedVal.textContent = `${speedPxPerSec} px/s`;
-      playBtn.textContent = isPaused ? "재생" : "일시정지";
-      langBtn.textContent = langMode === "ko" ? "KO 번역 ON" : "EN 원문";
-      track.classList.toggle("paused", isPaused);
-      controls.classList.toggle("hidden-panel", controlsHidden);
-      showBtn.classList.toggle("visible", controlsHidden);
+    function syncUI() {
+      document.getElementById("speedSlider").value = String(speedPxPerSec);
+      document.getElementById("speedValue").textContent = `${speedPxPerSec} px/s`;
+      document.getElementById("togglePlayBtn").textContent = isPaused ? "재생" : "일시정지";
+      document.getElementById("langBtn").textContent = langMode === "ko" ? "KO 번역 ON" : "EN 원문";
+      document.getElementById("track").classList.toggle("paused", isPaused);
+      document.getElementById("controls").classList.toggle("hidden-panel", controlsHidden);
+      document.getElementById("showControlsBtn").classList.toggle("visible", controlsHidden);
     }
 
     async function renderNews(items) {
@@ -254,85 +210,72 @@
         track.innerHTML = '<span class="ticker-item">표시할 뉴스가 없습니다.</span>';
         return;
       }
+      const mapped = langMode === "ko"
+        ? await Promise.all(items.map(async (n) => ({ ...n, title: await translateToKo(n.title || "") })))
+        : items;
 
-      const displayItems = await getDisplayNews(items);
-      const itemsHtml = displayItems
-        .map((item) => {
-          const source = escapeHtml(item.source || "CoinDesk");
-          const title = escapeHtml(
-            langMode === "ko" ? (item.displayTitle || item.title || "") : (item.title || "")
-          );
-          const link = item.link ? escapeHtml(item.link) : "";
-          const content = `<span class="ticker-badge">${source}</span><span>${title}</span><span class="ticker-sep">•</span>`;
-          return link
-            ? `<a class="ticker-item" href="${link}" target="_blank" rel="noopener noreferrer">${content}</a>`
-            : `<span class="ticker-item">${content}</span>`;
-        })
-        .join("");
+      const html = mapped.map((n) => {
+        const body = `<span class="ticker-badge">${escapeHtml(n.source || "CoinDesk")}</span><span>${escapeHtml(n.title || "")}</span><span class="ticker-sep">•</span>`;
+        return n.link
+          ? `<a class="ticker-item" href="${escapeHtml(n.link)}" target="_blank" rel="noopener noreferrer">${body}</a>`
+          : `<span class="ticker-item">${body}</span>`;
+      }).join("");
 
-      track.innerHTML = itemsHtml + itemsHtml;
+      track.innerHTML = html + html;
       requestAnimationFrame(applyDuration);
     }
 
     async function loadTicker() {
-      const track = document.getElementById("track");
       try {
         const res = await fetch(`./ticker.json?v=${Date.now()}`, { cache: "no-store" });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
+        renderTopBar(data);
         newsRaw = Array.isArray(data.news) ? data.news : [];
         await renderNews(newsRaw);
-      } catch (err) {
-        console.error("Failed to load ticker.json:", err);
-        track.innerHTML = '<span class="ticker-item">ticker.json을 불러오지 못했습니다.</span>';
+      } catch (e) {
+        console.error(e);
+        document.getElementById("track").innerHTML = '<span class="ticker-item">ticker.json을 불러오지 못했습니다.</span>';
       }
     }
 
     document.getElementById("speedSlider").addEventListener("input", (e) => {
       speedPxPerSec = Number(e.target.value) || 95;
       localStorage.setItem(STORAGE_KEYS.speed, String(speedPxPerSec));
-      syncControlsUI();
+      syncUI();
       applyDuration();
     });
-
     document.getElementById("togglePlayBtn").addEventListener("click", () => {
       isPaused = !isPaused;
       localStorage.setItem(STORAGE_KEYS.paused, String(isPaused));
-      syncControlsUI();
+      syncUI();
     });
-
     document.getElementById("langBtn").addEventListener("click", async () => {
       langMode = langMode === "ko" ? "en" : "ko";
       localStorage.setItem(STORAGE_KEYS.lang, langMode);
-      syncControlsUI();
+      syncUI();
       await renderNews(newsRaw);
     });
-
-    document.getElementById("reloadBtn").addEventListener("click", () => {
-      loadTicker();
-    });
-
+    document.getElementById("reloadBtn").addEventListener("click", loadTicker);
     document.getElementById("hideBtn").addEventListener("click", () => {
       controlsHidden = true;
       localStorage.setItem(STORAGE_KEYS.hidden, "true");
-      syncControlsUI();
+      syncUI();
     });
-
     document.getElementById("showControlsBtn").addEventListener("click", () => {
       controlsHidden = false;
       localStorage.setItem(STORAGE_KEYS.hidden, "false");
-      syncControlsUI();
+      syncUI();
     });
-
     document.addEventListener("keydown", (e) => {
       if (e.key.toLowerCase() === "h") {
         controlsHidden = !controlsHidden;
         localStorage.setItem(STORAGE_KEYS.hidden, String(controlsHidden));
-        syncControlsUI();
+        syncUI();
       }
     });
 
-    syncControlsUI();
+    syncUI();
     loadTicker();
     setInterval(loadTicker, 10 * 60 * 1000);
   </script>
