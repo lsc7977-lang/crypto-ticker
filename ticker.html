@@ -3,74 +3,111 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>전광판 전체화면 (무인 자동 갱신)</title>
+  <title>Crypto News Ticker</title>
   <style>
-    :root { --bg:#0b1220; --text:#e5e7eb; }
-    * { box-sizing: border-box; }
-    html, body { height: 100%; }
-    body { margin: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans KR, Arial, Apple SD Gothic Neo, "맑은 고딕", sans-serif; }
-    .wrap { position: relative; width: 100%; height: 100%; overflow: hidden; display:flex; align-items:center; }
-    .track { position:absolute; white-space:nowrap; will-change: transform; font-weight: 700; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #0b0f17;
+      color: #f3f6fa;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    .ticker-wrap {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+    .ticker-track {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      will-change: transform;
+      animation: scroll-left var(--duration, 120s) linear infinite;
+    }
+    .ticker-wrap:hover .ticker-track {
+      animation-play-state: paused;
+    }
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 36px;
+      font-size: clamp(20px, 3vw, 38px);
+      font-weight: 600;
+    }
+    .ticker-badge {
+      font-size: 0.65em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #1f2a44;
+      color: #7cc4ff;
+    }
+    @keyframes scroll-left {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div id="track" class="track"></div>
+  <div class="ticker-wrap">
+    <div id="track" class="ticker-track">
+      <span class="ticker-item">뉴스 불러오는 중...</span>
+    </div>
   </div>
-<script>
-(function(){
-  const params = new URLSearchParams(location.search);
-  const queryText = params.get("text");
-  const speed = Number(params.get("speed") || 180);
-  const size = Number(params.get("size") || 28);
-  const separator = params.get("sep") || " • ";
-  const jsonUrl = params.get("src") || "./ticker.json";
 
-  const track = document.getElementById("track");
-  track.style.fontSize = size + "px";
+  <script>
+    const SPEED_PX_PER_SEC = 45; // 더 느리게 하려면 25~35로 낮추세요.
 
-  let currentAnim = null;
-  let lastText = "";
-
-  function render(text){
-    if (!text) return;
-    if (currentAnim){ currentAnim.cancel(); currentAnim = null; }
-    const combined = text.split("|").join(separator);
-    track.textContent = combined + separator + combined;
-
-    requestAnimationFrame(()=>{
-      const width = track.getBoundingClientRect().width / 2;
-      if (width <= 0) return;
-      const duration = width / speed;
-      currentAnim = track.animate([
-        { transform: "translateX(0)" },
-        { transform: `translateX(-${width}px)` }
-      ], { duration: Math.max(2000, duration * 1000), iterations: Infinity, easing: "linear" });
-    });
-  }
-
-  async function syncFromJson(){
-    try {
-      const res = await fetch(`${jsonUrl}?t=${Date.now()}`, { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (!Array.isArray(data.lines) || !data.lines.length) return;
-      const joined = data.lines.join("|");
-      if (joined !== lastText){
-        lastText = joined;
-        render(joined);
+    function renderItems(items) {
+      const track = document.getElementById("track");
+      if (!items.length) {
+        track.innerHTML = '<span class="ticker-item">표시할 뉴스가 없습니다.</span>';
+        return;
       }
-    } catch (_) {}
-  }
+      const html = items
+        .map(
+          (n) =>
+            `<span class="ticker-item"><span class="ticker-badge">${n.source || "CoinDesk"}</span>${escapeHtml(n.title)}</span>`
+        )
+        .join("");
 
-  if (queryText){
-    render(queryText);
-  } else {
-    render("전광판 준비됨 (ticker.json 대기 중)");
-    syncFromJson();
-    setInterval(syncFromJson, 5 * 60 * 1000); // 5분마다 자동 갱신 확인
-  }
-})();
-</script>
+      // 끊김 없는 루프를 위해 두 번 복제
+      track.innerHTML = html + html;
+
+      requestAnimationFrame(() => {
+        const halfWidth = track.scrollWidth / 2;
+        const durationSec = Math.max(40, Math.round(halfWidth / SPEED_PX_PER_SEC));
+        track.style.setProperty("--duration", `${durationSec}s`);
+      });
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    async function loadTicker() {
+      try {
+        const res = await fetch(`./ticker.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const news = Array.isArray(data.news) ? data.news : [];
+        renderItems(news);
+      } catch (err) {
+        console.error(err);
+        document.getElementById("track").innerHTML =
+          '<span class="ticker-item">ticker.json을 불러오지 못했습니다.</span>';
+      }
+    }
+
+    loadTicker();
+    setInterval(loadTicker, 10 * 60 * 1000); // 브라우저에서도 10분마다 최신 JSON 재조회
+  </script>
 </body>
 </html>
