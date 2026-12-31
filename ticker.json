@@ -1,6 +1,22 @@
 {
-  "updatedAt": "2026-12-31T07:36:59.732Z",
+  "updatedAt": "2026-12-31T07:46:04.991Z",
   "prices": [],
+  "btc": {
+    "priceUsd": 51202,
+    "priceKrw": 68100828,
+    "longPct": null,
+    "shortPct": null,
+    "ratio": null,
+    "spreadPp": null,
+    "skewSide": "BALANCED",
+    "basis": "계정 기준 1h 비율(승률·유리도 아님)",
+    "source": "CoinGecko / Binance Futures"
+  },
+  "liquidation": {
+    "shortWall": "$51,584~$52,872 (최대 $51,870 부근)",
+    "longWall": "$48,643~$50,869 (주요 $50,344 / $49,342)",
+    "note": "참고용 스냅샷(실시간 API 미연동)"
+  },
   "news": [
     {
       "title": "U.S. agencies, led by NSA, call for urgent post-quantum upgrade as older encryption faces faster phase-out",
