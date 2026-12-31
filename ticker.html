@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>전광판 전체화면 (무인 자동 갱신)</title>
+  <style>
+    :root { --bg:#0b1220; --text:#e5e7eb; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans KR, Arial, Apple SD Gothic Neo, "맑은 고딕", sans-serif; }
+    .wrap { position: relative; width: 100%; height: 100%; overflow: hidden; display:flex; align-items:center; }
+    .track { position:absolute; white-space:nowrap; will-change: transform; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="track" class="track"></div>
+  </div>
+<script>
+(function(){
+  const params = new URLSearchParams(location.search);
+  const queryText = params.get("text");
+  const speed = Number(params.get("speed") || 180);
+  const size = Number(params.get("size") || 28);
+  const separator = params.get("sep") || " • ";
+  const jsonUrl = params.get("src") || "./ticker.json";
+
+  const track = document.getElementById("track");
+  track.style.fontSize = size + "px";
+
+  let currentAnim = null;
+  let lastText = "";
+
+  function render(text){
+    if (!text) return;
+    if (currentAnim){ currentAnim.cancel(); currentAnim = null; }
+    const combined = text.split("|").join(separator);
+    track.textContent = combined + separator + combined;
+
+    requestAnimationFrame(()=>{
+      const width = track.getBoundingClientRect().width / 2;
+      if (width <= 0) return;
+      const duration = width / speed;
+      currentAnim = track.animate([
+        { transform: "translateX(0)" },
+        { transform: `translateX(-${width}px)` }
+      ], { duration: Math.max(2000, duration * 1000), iterations: Infinity, easing: "linear" });
+    });
+  }
+
+  async function syncFromJson(){
+    try {
+      const res = await fetch(`${jsonUrl}?t=${Date.now()}`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!Array.isArray(data.lines) || !data.lines.length) return;
+      const joined = data.lines.join("|");
+      if (joined !== lastText){
+        lastText = joined;
+        render(joined);
+      }
+    } catch (_) {}
+  }
+
+  if (queryText){
+    render(queryText);
+  } else {
+    render("전광판 준비됨 (ticker.json 대기 중)");
+    syncFromJson();
+    setInterval(syncFromJson, 5 * 60 * 1000); // 5분마다 자동 갱신 확인
+  }
+})();
+</script>
+</body>
+</html>
