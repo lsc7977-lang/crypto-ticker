@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2027-01-02T07:29:08.179Z",
+  "updatedAt": "2027-01-02T15:04:25.869Z",
   "prices": [],
   "btc": {
-    "priceUsd": 46978,
-    "priceKrw": 62535614,
+    "priceUsd": 46791,
+    "priceKrw": 62286125,
     "longPct": null,
     "shortPct": null,
     "ratio": null,
@@ -18,6 +18,12 @@
     "note": "참고용 스냅샷(실시간 API 미연동)"
   },
   "news": [
+    {
+      "title": "Oil surges 10% in weekend trading as U.S., Israel attack Iran",
+      "link": "https://www.coindesk.com/markets/2027/01/02/oil-surges-10-in-weekend-trading-on-hyperliquid-as-u-s-israel-attack-iran",
+      "pubDate": "Sat, 02 Jan 2027 13:47:43 +0000",
+      "source": "CoinDesk"
+    },
     {
       "title": "Bitcoin sinks to $47,000 as U.S. unleashes fresh attacks on Iran",
       "link": "https://www.coindesk.com/markets/2027/01/01/bitcoin-sinks-to-usd47-000-as-u-s-unleashes-fresh-attacks-on-iran",
@@ -100,12 +106,6 @@
       "title": "Bittensor founder pledges to repay users after reported $36 million TAO hack",
       "link": "https://www.coindesk.com/tech/2026/12/30/bittensor-founder-pledges-to-repay-users-after-reported-usd36-million-tao-hack",
       "pubDate": "Wed, 30 Dec 2026 13:01:01 +0000",
-      "source": "CoinDesk"
-    },
-    {
-      "title": "Crypto exchanges warn European users of trading, withdrawal restrictions as tax deadline looms",
-      "link": "https://www.coindesk.com/policy/2026/12/30/crypto-exchanges-warn-european-users-of-trading-withdrawal-restrictions-as-tax-deadline-looms",
-      "pubDate": "Wed, 30 Dec 2026 11:55:26 +0000",
       "source": "CoinDesk"
     }
   ]
