@@ -1,9 +1,9 @@
 {
-  "updatedAt": "2027-01-02T00:28:38.758Z",
+  "updatedAt": "2027-01-02T07:29:08.179Z",
   "prices": [],
   "btc": {
-    "priceUsd": 46597,
-    "priceKrw": 61998564,
+    "priceUsd": 46978,
+    "priceKrw": 62535614,
     "longPct": null,
     "shortPct": null,
     "ratio": null,
@@ -18,6 +18,12 @@
     "note": "참고용 스냅샷(실시간 API 미연동)"
   },
   "news": [
+    {
+      "title": "Bitcoin sinks to $47,000 as U.S. unleashes fresh attacks on Iran",
+      "link": "https://www.coindesk.com/markets/2027/01/01/bitcoin-sinks-to-usd47-000-as-u-s-unleashes-fresh-attacks-on-iran",
+      "pubDate": "Sat, 02 Jan 2027 02:25:08 +0000",
+      "source": "CoinDesk"
+    },
     {
       "title": "If Senate Banking Committee returns to crypto gatekeeping, here's who the industry faces",
       "link": "https://www.coindesk.com/policy/2027/01/01/if-senate-banking-committee-returns-to-crypto-gatekeeping-here-s-who-the-industry-faces",
@@ -100,12 +106,6 @@
       "title": "Crypto exchanges warn European users of trading, withdrawal restrictions as tax deadline looms",
       "link": "https://www.coindesk.com/policy/2026/12/30/crypto-exchanges-warn-european-users-of-trading-withdrawal-restrictions-as-tax-deadline-looms",
       "pubDate": "Wed, 30 Dec 2026 11:55:26 +0000",
-      "source": "CoinDesk"
-    },
-    {
-      "title": "South Korea blocks Naver’s $11.3 billion takeover of crypto exchange Upbit’s parent",
-      "link": "https://www.coindesk.com/business/2026/12/30/south-korea-blocks-naver-s-usd11-3-billion-takeover-of-crypto-exchange-upbit-s-parent",
-      "pubDate": "Wed, 30 Dec 2026 10:15:47 +0000",
       "source": "CoinDesk"
     }
   ]
